@@ -106,6 +106,64 @@ export async function getRandomUsers(){
 }
 }
 
+export async function searchUsers(query: string) {
+  try {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) return [];
+
+    const currentUserId = await getDbUserId();
+
+    const users = await prisma.user.findMany({
+      where: {
+        OR: [
+          { username: { contains: trimmedQuery, mode: "insensitive" } },
+          { name: { contains: trimmedQuery, mode: "insensitive" } },
+          { bio: { contains: trimmedQuery, mode: "insensitive" } },
+        ],
+      },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        image: true,
+        bio: true,
+        _count: {
+          select: {
+            followers: true,
+            posts: true,
+          },
+        },
+        ...(currentUserId
+          ? {
+              followers: {
+                where: { followerId: currentUserId },
+                select: { followerId: true },
+              },
+            }
+          : {}),
+      },
+      take: 20,
+    });
+
+    return users.map((user) => ({
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      image: user.image,
+      bio: user.bio,
+      _count: user._count,
+      isFollowing:
+        "followers" in user && Array.isArray(user.followers)
+          ? user.followers.length > 0
+          : false,
+      isSelf: currentUserId === user.id,
+    }));
+  } catch (error) {
+    console.error("Error searching users:", error);
+    return [];
+  }
+}
+
 export async function toggleFollow(targetUserId: string) {
     try {
       const userId = await getDbUserId();

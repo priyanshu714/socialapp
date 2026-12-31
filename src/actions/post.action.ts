@@ -27,53 +27,112 @@ export async function createPost(content:string,image:string){
     }
 }
 
+const postInclude = {
+    author:{
+        select:{
+            id:true,
+            name:true,
+            image:true,
+            username:true,
+        }
+    },
+    comments:{
+        include:{
+            author:{
+                select:{
+                    id:true,
+                    username:true,
+                    image:true,
+                    name:true
+                }
+            }
+        },
+        orderBy:{
+            createdAt:"asc" as const,
+        }
+    },
+    likes:{
+        select:{
+            userId:true,
+        },
+    },
+    _count:{
+        select:{
+            likes:true,
+            comments:true
+        }
+    }
+};
+
 export async function getPosts(){
     try {
         const posts= await prisma.post.findMany({
             orderBy:{
                 createdAt:"desc"
             },
-            include:{
-                author:{
-                    select:{
-                        id:true,
-                        name:true,
-                        image:true,
-                        username:true,
-                    }
-                },
-                comments:{
-                    include:{
-                        author:{
-                            select:{
-                                id:true,
-                                username:true,
-                                image:true,
-                                name:true
-                            }
-                        }
-                    },
-                    orderBy:{
-                        createdAt:"asc",
-                    }
-                },
-                likes:{
-                    select:{
-                        userId:true,
-                    },
-                },
-                _count:{
-                    select:{
-                        likes:true,
-                        comments:true
-                    }
-                }
-            }
+            include: postInclude,
         })
         return posts;
     } catch (error) {
         console.log("Error in getPosts",error);
         throw new Error("Failed to fetch posts");
+    }
+}
+
+export async function getFollowingPosts(){
+    try {
+        const userId = await getDbUserId();
+        if(!userId) return [];
+
+        const posts = await prisma.post.findMany({
+            where: {
+                author: {
+                    OR: [
+                        { id: userId },
+                        {
+                            followers: {
+                                some: {
+                                    followerId: userId,
+                                },
+                            },
+                        },
+                    ],
+                },
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
+            include: postInclude,
+        });
+        return posts;
+    } catch (error) {
+        console.error("Error in getFollowingPosts", error);
+        return [];
+    }
+}
+
+export async function searchPosts(query: string){
+    try {
+        const trimmedQuery = query.trim();
+        if(!trimmedQuery) return [];
+
+        const posts = await prisma.post.findMany({
+            where: {
+                content: {
+                    contains: trimmedQuery,
+                    mode: "insensitive",
+                },
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
+            include: postInclude,
+            take: 20,
+        });
+        return posts;
+    } catch (error) {
+        console.error("Error in searchPosts", error);
+        return [];
     }
 }
 

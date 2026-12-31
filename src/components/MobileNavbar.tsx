@@ -2,6 +2,7 @@
 
 import {
   BellIcon,
+  CompassIcon,
   HomeIcon,
   LogOutIcon,
   MenuIcon,
@@ -46,9 +47,16 @@ function MobileNavbar() {
           </SheetHeader>
           <nav className="flex flex-col space-y-4 mt-6">
             <Button variant="ghost" className="flex items-center gap-3 justify-start" asChild>
-              <Link href="/">
+              <Link href="/" onClick={() => setShowMobileMenu(false)}>
                 <HomeIcon className="w-4 h-4" />
                 Home
+              </Link>
+            </Button>
+
+            <Button variant="ghost" className="flex items-center gap-3 justify-start" asChild>
+              <Link href="/explore" onClick={() => setShowMobileMenu(false)}>
+                <CompassIcon className="w-4 h-4" />
+                Explore
               </Link>
             </Button>
 
